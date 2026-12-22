@@ -43,6 +43,7 @@ small{color:var(--soft)}
 <h2>Mon humeur</h2><div class="row hum" id="hum"></div>
 <h2>Mal au ventre</h2><div class="row" id="mal"></div>
 <div id="conseil" aria-live="polite"></div>
+<p><a id="agenda" style="color:var(--moon)" target="_blank" rel="noopener">📅 Ajouter ce jour à mon agenda</a></p>
 </div>
 <p><small>Les 2 à 3 premières années, les règles sont souvent irrégulières, c’est fréquent. Parles-en à un adulte si elles durent plus de 7 jours, si tu dois changer de protection toutes les 1 à 2 heures, ou si tu as très mal. Tes notes restent sur ce téléphone.</small></p>
 </main>
@@ -88,6 +89,10 @@ function render(){
  $('hum').replaceChildren(...[['😄','super'],['🙂','bien'],['😐','bof'],['😢','triste'],['😠','énervée']].map(([e,n])=>bouton(e,n,o.h===e,()=>set('h',e))));
  $('mal').replaceChildren(...['Un peu','Moyen','Beaucoup'].map((n,i)=>bouton('<span class="pt c'+(i+1)+'"></span> '+n,n,o.m===i+1,()=>set('m',i+1))));
  $('conseil').textContent=o.m===3?'Tu as très mal : va le dire à un adulte maintenant. 💜':'';
+ const note=[o.r?'Règles':'',o.h?'Humeur '+o.h:'',o.m?'Ventre : '+['un peu','moyen','beaucoup'][o.m-1]:''].filter(Boolean).join(', ');
+ const a=$('agenda'),jour=m=>iso(m).replace(/-/g,'');
+ a.parentElement.hidden=!note;
+ a.href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('🌙 Ma Lune')+'&details='+encodeURIComponent(note)+'&dates='+jour(t(sel))+'/'+jour(t(sel)+J);
  bilan()}
 const bouge=k=>{const x=new Date(t(vue+'-01'));x.setUTCMonth(x.getUTCMonth()+k);vue=iso(+x).slice(0,7);render()};
 $('prev').onclick=()=>bouge(-1);$('next').onclick=()=>bouge(1);
