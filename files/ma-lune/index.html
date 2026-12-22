@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ma Lune</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="lune-192.png">
+<meta name="claude:search" content="Un carnet en français sur un thème de galaxie. On note sur un calendrier les règles, l’humeur avec des emojis et le mal de ventre sur trois niveaux.">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--ink:#f4f0ff;--soft:#beb4e6;--card:#251d55;--line:#4b3f8c;--moon:#ffe59a}
+*{box-sizing:border-box}
+html{background:#120d33}
+body{margin:0;min-height:100vh;color:var(--ink);font:17px/1.5 system-ui,sans-serif;background:radial-gradient(1.5px 1.5px at 20px 30px,#fff,transparent),radial-gradient(1px 1px at 90px 110px,#ffe59a,transparent),radial-gradient(1px 1px at 150px 60px,#fff,transparent),linear-gradient(160deg,#120d33,#2a1457 60%,#0e2350);background-size:180px 170px,180px 170px,180px 170px,100% 100%}
+main{max-width:30rem;margin:auto;padding:1rem}
+h1{text-align:center;color:var(--moon);margin:.3rem 0 .8rem}h2{font-size:1.05rem;margin:0 0 .5rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:1.2rem;padding:.9rem;margin-bottom:.8rem}
+button{font:inherit;color:var(--ink);background:none;border:1px solid var(--line);border-radius:.8rem;padding:.5rem}
+button:disabled{opacity:.3}
+button[aria-pressed=true]{outline:3px solid var(--moon)}
+.nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:.2rem;text-align:center}
+.cal button{height:3.2rem;padding:0;line-height:1.1;font-size:.9rem}
+.cal button.r{background:#8e4fc4}
+.pt{display:inline-block;width:.55rem;height:.55rem;border-radius:50%;margin-left:.15rem}
+.c1{background:#4ed68a}.c2{background:#ffa53d}.c3{background:#ff5468}
+.row{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.8rem}.row button{flex:1}
+.hum button{font-size:1.5rem}
+small{color:var(--soft)}
+</style>
+</head>
+<body>
+<main>
+<h1>🌙 Ma Lune</h1>
+<div class="card" id="bilan" aria-live="polite"></div>
+<div class="card">
+<div class="nav"><button id="prev" aria-label="Mois précédent">‹</button><b id="mois"></b><button id="next" aria-label="Mois suivant">›</button></div>
+<div class="cal" id="cal"></div>
+</div>
+<div class="card">
+<h2 id="jour"></h2>
+<div class="row"><button id="regles">🩸 J’ai mes règles</button></div>
+<h2>Mon humeur</h2><div class="row hum" id="hum"></div>
+<h2>Mal au ventre</h2><div class="row" id="mal"></div>
+<div id="conseil" aria-live="polite"></div>
+</div>
+<p><small>Les 2 à 3 premières années, les règles sont souvent irrégulières, c’est fréquent. Parles-en à un adulte si elles durent plus de 7 jours, si tu dois changer de protection toutes les 1 à 2 heures, ou si tu as très mal. Tes notes restent sur ce téléphone.</small></p>
+</main>
+<script>
+const K='ma-lune',$=id=>document.getElementById(id),J=864e5;
+const t=d=>Date.parse(d+'T00:00:00Z'),iso=m=>new Date(m).toISOString().slice(0,10);
+const fmt=(d,o)=>new Date(t(d)).toLocaleDateString('fr-FR',{...o,timeZone:'UTC'});
+const now=new Date(),today=iso(now-now.getTimezoneOffset()*6e4);
+let db={},sel=today,vue=today.slice(0,7),ok=true;
+try{const s=JSON.parse(localStorage.getItem(K));if(s&&typeof s==='object')db=s}catch(e){}
+function set(k,v){const o={...db[sel]};if(o[k]===v)delete o[k];else o[k]=v;
+ if(Object.keys(o).length)db[sel]=o;else delete db[sel];
+ try{localStorage.setItem(K,JSON.stringify(db));ok=true}catch(e){ok=false}render()}
+function bouton(txt,label,on,fn){const b=document.createElement('button');b.innerHTML=txt;b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',on);b.onclick=fn;return b}
+function bilan(){
+ const p=[];let fin;
+ Object.keys(db).filter(d=>db[d].r).sort().forEach(d=>{if(!fin||t(d)-t(fin)>3*J)p.push({d});fin=d;const e=p[p.length-1];e.n=(t(d)-t(e.d))/J+1});
+ const L=p.slice(1).map((e,i)=>(t(e.d)-t(p[i].d))/J).slice(-6),last=p[p.length-1];
+ let h='Touche un jour, puis raconte-le juste en dessous ✨';
+ if(last&&!L.length)h='Premières règles notées ✨ Au prochain mois, on mesurera ton cycle.';
+ if(L.length){const out=L.some(l=>l<21||l>45),moy=Math.round(L.reduce((a,b)=>a+b)/L.length);
+  h=(L.length<3?'Encore un peu tôt pour savoir si c’est régulier.':out?'Certains cycles sortent des repères : montre-le à un parent.':'Tes cycles sont dans les repères 🌟')+'<br><small>De '+Math.min(...L)+' à '+Math.max(...L)+' jours.</small>';
+  if(L.length>=3&&!out)h+='<br>Prochaines règles vers le '+fmt(iso(t(last.d)+moy*J),{day:'numeric',month:'long'})+', à quelques jours près.';
+   const prevu=t(last.d)+moy*J,r=iso(prevu-2*J).replace(/-/g,''),f=iso(prevu-J).replace(/-/g,'');
+   if(iso(prevu-2*J)>today)h+='<br><a style="color:var(--moon)" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('🌙 Ma Lune : préparer ma trousse')+'&dates='+r+'/'+f+'">🔔 Me le rappeler 2 jours avant</a>'}
+ if(last&&t(today)-t(last.d)>90*J)h+='<br><b>Plus de 90 jours sans règles notées : parles-en à un parent pour voir un médecin.</b>';
+ if(p.slice(-3).some(e=>e.n>7))h+='<br><b>Des règles de plus de 7 jours : parles-en à un parent.</b>';
+ if(!ok)h+='<br><b>Attention, ce téléphone n’arrive pas à enregistrer.</b>';
+ $('bilan').innerHTML=h}
+function render(){
+ const first=t(vue+'-01'),x=new Date(first),nb=new Date(Date.UTC(x.getUTCFullYear(),x.getUTCMonth()+1,0)).getUTCDate();
+ $('mois').textContent=fmt(vue+'-01',{month:'long',year:'numeric'});
+ $('next').disabled=vue>=today.slice(0,7);
+ const g=$('cal');g.textContent='';
+ ['L','M','M','J','V','S','D'].forEach(l=>{const s=document.createElement('small');s.textContent=l;g.append(s)});
+ for(let i=0;i<(x.getUTCDay()+6)%7;i++)g.append(document.createElement('span'));
+ for(let i=0;i<nb;i++){const d=iso(first+i*J),o=db[d]||{};
+  const b=bouton((i+1)+'<br>'+(o.h||'')+(o.m?'<span class="pt c'+o.m+'"></span>':''),fmt(d,{day:'numeric',month:'long'})+(o.r?', règles':''),d===sel,()=>{sel=d;render()});
+  if(o.r)b.className='r';b.disabled=d>today;g.append(b)}
+ const o=db[sel]||{};
+ $('jour').textContent=sel===today?'Aujourd’hui':fmt(sel,{weekday:'long',day:'numeric',month:'long'});
+ $('regles').setAttribute('aria-pressed',!!o.r);
+ $('hum').replaceChildren(...[['😄','super'],['🙂','bien'],['😐','bof'],['😢','triste'],['😠','énervée']].map(([e,n])=>bouton(e,n,o.h===e,()=>set('h',e))));
+ $('mal').replaceChildren(...['Un peu','Moyen','Beaucoup'].map((n,i)=>bouton('<span class="pt c'+(i+1)+'"></span> '+n,n,o.m===i+1,()=>set('m',i+1))));
+ $('conseil').textContent=o.m===3?'Tu as très mal : va le dire à un adulte maintenant. 💜':'';
+ bilan()}
+const bouge=k=>{const x=new Date(t(vue+'-01'));x.setUTCMonth(x.getUTCMonth()+k);vue=iso(+x).slice(0,7);render()};
+$('prev').onclick=()=>bouge(-1);$('next').onclick=()=>bouge(1);
+$('regles').onclick=()=>set('r',true);
+render();
+</script>
+</body>
+</html>
