@@ -45,6 +45,12 @@ small{color:var(--soft)}
 <div id="conseil" aria-live="polite"></div>
 <p><a id="agenda" style="color:var(--moon)" target="_blank" rel="noopener">📅 Ajouter ce jour à mon agenda</a></p>
 </div>
+<div class="card">
+<h2>Ma sauvegarde</h2>
+<div class="row"><button id="sauver">💾 Sauvegarder</button></div>
+<label>Récupérer une sauvegarde : <input type="file" id="fichier"></label>
+<p id="msg" aria-live="polite"></p>
+</div>
 <p><small>Les 2 à 3 premières années, les règles sont souvent irrégulières, c’est fréquent. Parles-en à un adulte si elles durent plus de 7 jours, si tu dois changer de protection toutes les 1 à 2 heures, ou si tu as très mal. Tes notes restent sur ce téléphone.</small></p>
 </main>
 <script>
@@ -66,9 +72,9 @@ function bilan(){
  if(last&&!L.length)h='Premières règles notées ✨ Au prochain mois, on mesurera ton cycle.';
  if(L.length){const out=L.some(l=>l<21||l>45),moy=Math.round(L.reduce((a,b)=>a+b)/L.length);
   h=(L.length<3?'Encore un peu tôt pour savoir si c’est régulier.':out?'Certains cycles sortent des repères : montre-le à un parent.':'Tes cycles sont dans les repères 🌟')+'<br><small>De '+Math.min(...L)+' à '+Math.max(...L)+' jours.</small>';
-  if(L.length>=3&&!out)h+='<br>Prochaines règles vers le '+fmt(iso(t(last.d)+moy*J),{day:'numeric',month:'long'})+', à quelques jours près.';
+  if(L.length>=3&&!out){h+='<br>Prochaines règles vers le '+fmt(iso(t(last.d)+moy*J),{day:'numeric',month:'long'})+', à quelques jours près.';
    const prevu=t(last.d)+moy*J,r=iso(prevu-2*J).replace(/-/g,''),f=iso(prevu-J).replace(/-/g,'');
-   if(iso(prevu-2*J)>today)h+='<br><a style="color:var(--moon)" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('🌙 Ma Lune : préparer ma trousse')+'&dates='+r+'/'+f+'">🔔 Me le rappeler 2 jours avant</a>'}
+   if(iso(prevu-2*J)>today)h+='<br><a style="color:var(--moon)" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('🌙 Ma Lune : préparer ma trousse')+'&dates='+r+'/'+f+'">🔔 Me le rappeler 2 jours avant</a>'}}
  if(last&&t(today)-t(last.d)>90*J)h+='<br><b>Plus de 90 jours sans règles notées : parles-en à un parent pour voir un médecin.</b>';
  if(p.slice(-3).some(e=>e.n>7))h+='<br><b>Des règles de plus de 7 jours : parles-en à un parent.</b>';
  if(!ok)h+='<br><b>Attention, ce téléphone n’arrive pas à enregistrer.</b>';
@@ -97,6 +103,9 @@ function render(){
 const bouge=k=>{const x=new Date(t(vue+'-01'));x.setUTCMonth(x.getUTCMonth()+k);vue=iso(+x).slice(0,7);render()};
 $('prev').onclick=()=>bouge(-1);$('next').onclick=()=>bouge(1);
 $('regles').onclick=()=>set('r',true);
+$('sauver').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download='ma-lune-sauvegarde.json';a.click();$('msg').textContent='Sauvegarde créée : regarde dans les téléchargements.'};
+$('fichier').onchange=async e=>{try{const s=JSON.parse(await e.target.files[0].text()),bon=Object.entries(s).filter(([d,v])=>/^\d{4}-\d\d-\d\d$/.test(d)&&v&&typeof v==='object');
+ if(!bon.length)throw 0;db={...Object.fromEntries(bon),...db};localStorage.setItem(K,JSON.stringify(db));render();$('msg').textContent='Notes récupérées ✨'}catch(x){$('msg').textContent='Ce fichier n’a pas pu être récupéré.'}e.target.value=''};
 render();
 </script>
 </body>
